@@ -1,0 +1,44 @@
+{
+  "fixture_notice": "SYNTHETIC DEVELOPMENT/TEST EXAMPLE; NO TRAINED MODEL EXISTS",
+  "schema_version": 1,
+  "model_version": "synthetic-fixture-v1",
+  "features": ["brand", "model", "year", "mileage_km", "engine_capacity_cm3", "fuel_type"],
+  "categories": {
+    "brand": ["BMW", "Toyota", "Skoda", "Nissan"],
+    "model": ["3 Series", "5 Series", "Corolla", "Yaris", "Octavia", "Fabia", "Leaf"],
+    "fuel_type": ["Gasoline", "Diesel", "Hybrid", "Electric"]
+  },
+  "brand_model_mapping": {
+    "BMW": ["3 Series", "5 Series"],
+    "Toyota": ["Corolla", "Yaris"],
+    "Skoda": ["Octavia", "Fabia"],
+    "Nissan": ["Leaf"]
+  },
+  "input_ranges": {
+    "year": {"min": 2012, "max": 2021},
+    "mileage_km": {"min": 18000, "max": 210000},
+    "engine_capacity_cm3": {"min": 0, "max": 1998}
+  },
+  "dataset": {
+    "name": "Synthetic vehicle examples",
+    "source": "Manually invented for Task 0; not downloaded",
+    "version": "synthetic-v1",
+    "collected_from": "2022-01-01",
+    "collected_to": "2022-01-31",
+    "synthetic": true,
+    "limitations": "Invented rows and dates for tests only; no real market evidence."
+  },
+  "currency": "PLN",
+  "artifact_versions": {
+    "model.joblib": "synthetic-fixture-v1",
+    "metrics.json": "synthetic-fixture-v1",
+    "metadata.json": "synthetic-fixture-v1"
+  },
+  "library_versions": {
+    "python": "3.11",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3"
+  }
+}

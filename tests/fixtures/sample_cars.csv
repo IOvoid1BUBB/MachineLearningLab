@@ -1,0 +1,9 @@
+brand,model,year,mileage_km,engine_capacity_cm3,fuel_type,price_pln
+BMW,3 Series,2018,145000,1998,Gasoline,85000.0
+BMW,5 Series,2016,190000,1995,Diesel,92000.0
+Toyota,Corolla,2020,45000,1798,Hybrid,89000.0
+Toyota,Yaris,2014,110000,1329,Gasoline,34000.0
+Skoda,Octavia,2017,170000,1598,Diesel,52000.0
+Skoda,Fabia,2012,210000,1197,Gasoline,22000.0
+Nissan,Leaf,2019,62000,0,Electric,74000.0
+Toyota,Corolla,2021,18000,1798,Hybrid,103000.0

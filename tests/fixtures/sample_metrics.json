@@ -1,0 +1,25 @@
+{
+  "fixture_notice": "SYNTHETIC DEVELOPMENT/TEST EXAMPLE; NOT EXPERIMENT RESULTS",
+  "schema_version": 1,
+  "model_version": "synthetic-fixture-v1",
+  "best_model": "example_regressor",
+  "selection_metric": "mae",
+  "evaluation": {
+    "random_state": 42,
+    "test_size": 0.2,
+    "validation": "3-fold CV on training partition",
+    "test": "held-out 20%"
+  },
+  "models": [
+    {
+      "name": "example_baseline",
+      "validation": {"mae": 22000.0, "rmse": 28000.0, "r2": -0.1},
+      "test": {"mae": 23000.0, "rmse": 29000.0, "r2": -0.2}
+    },
+    {
+      "name": "example_regressor",
+      "validation": {"mae": 12000.0, "rmse": 17000.0, "r2": 0.6},
+      "test": {"mae": 14000.0, "rmse": 19000.0, "r2": 0.5}
+    }
+  ]
+}
