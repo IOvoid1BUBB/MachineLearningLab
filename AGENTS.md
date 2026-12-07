@@ -32,5 +32,6 @@
 - Never fabricate experiment results. Prevent data leakage and make experiments reproducible.
 - Fit learned preprocessing only on training data or training folds.
 - Fixtures and mocks are exclusively for development and tests.
-- Keep real datasets, binary models and generated training artifacts out of Git.
+- Track CSV datasets in `data/raw/` and `data/processed/` as requested by the team.
+- Keep binary models and generated training artifacts out of Git.
 - Predictions estimate historical listing prices, not current market or transaction prices.

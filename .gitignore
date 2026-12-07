@@ -27,11 +27,13 @@ dist/
 .DS_Store
 Thumbs.db
 
-# Real datasets and generated training artifacts; fixtures remain trackable
+# Track CSV datasets; keep other data files and generated model artifacts local
 /data/raw/**
 !/data/raw/.gitkeep
+!/data/raw/*.csv
 /data/processed/**
 !/data/processed/.gitkeep
+!/data/processed/*.csv
 /models/**
 !/models/.gitkeep
 *.joblib
