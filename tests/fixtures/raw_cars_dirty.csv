@@ -1,0 +1,14 @@
+,mark,model,generation_name,year,mileage,vol_engine,fuel,city,province,price
+0,BMW,3 Series,gen,2018,145000,1998,Gasoline,Warszawa,Mazowieckie,85000
+1,BMW,3 Series,gen,2018,145000,1998,Gasoline,Krakow,Malopolskie,85000
+2,Toyota,Corolla,gen,2020,45000,1798,Hybrid,Warszawa,Mazowieckie,89000
+3,Nissan,Leaf,gen,2019,62000,0,Electric,Gdansk,Pomorskie,74000
+4,Nissan,Leaf,gen,2019,50000,,Electric,Gdansk,Pomorskie,71000
+5,Audi,A4,gen,2015,180000,0,Diesel,Poznan,Wielkopolskie,42000
+6,Opel,Astra,gen,2010,210000,1598,Diesel,Lodz,Lodzkie,-100
+7,Fiat,Punto,gen,1999,250000,1242,petrol,Lublin,Lubelskie,4500
+8,,MissingBrand,gen,2012,100000,1400,Gasoline,Warszawa,Mazowieckie,12000
+9,Skoda,Fabia,gen,2030,10000,1000,Gasoline,Warszawa,Mazowieckie,30000
+10,Ford,Focus,gen,2011,abc,1600,Diesel,Warszawa,Mazowieckie,18000
+11,Seat,Leon,gen,2016,140000,1598,Diesel,Warszawa,Mazowieckie,
+12,Hyundai,Ioniq,gen,2021,30000,,electric,Wroclaw,Dolnoslaskie,95000
