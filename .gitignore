@@ -1,0 +1,41 @@
+# Environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.streamlit/secrets.toml
+.idea/
+.vscode/
+*.swp
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
+# Real datasets and generated training artifacts; fixtures remain trackable
+/data/raw/**
+!/data/raw/.gitkeep
+/data/processed/**
+!/data/processed/.gitkeep
+/models/**
+!/models/.gitkeep
+*.joblib
+*.pkl
+*.pickle
+*.npy
+*.npz
