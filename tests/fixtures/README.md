@@ -6,6 +6,7 @@ examples, and JSON metrics are invented schema examples, not experiment results.
 The synthetic collection dates do not establish the real dataset's coverage.
 
 - `sample_cars.csv`: expected cleaned CSV structure and diverse valid values.
+- `raw_cars_dirty.csv`: synthetic dirty source rows for cleaning unit tests only.
 - `sample_metrics.json`: separate validation/test results, with no real training.
 - `sample_metadata.json`: compatible categories, ranges, provenance and versions.
 
