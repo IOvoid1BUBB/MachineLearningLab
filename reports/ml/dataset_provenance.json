@@ -1,0 +1,16 @@
+{
+  "name": "Car Prices Poland",
+  "source": "https://www.kaggle.com/datasets/aleksandrglotov/car-prices-poland",
+  "version": "1",
+  "collected_from": "2022-01-01",
+  "collected_to": "2022-01-31",
+  "synthetic": false,
+  "license": "CC0: Public Domain, as declared by the Kaggle publisher",
+  "downloaded_at": "2026-12-07",
+  "downloaded_at_basis": "The team confirmed on 2026-12-08 that the original dataset was downloaded the previous day. The date is known; the exact time is not recorded.",
+  "limitations": "Historical asking prices in PLN, not transaction prices or current market values. January 2022 is publisher-declared collection coverage; individual listing dates are unavailable. No vehicle identifiers are available; identical-feature grouping cannot identify every repeated listing.",
+  "sha256": "fdbf3d3565e0113439b132dd5904da706e56dc7a41ad713efa9161b4b358f87e",
+  "row_count": 109696,
+  "verification_documents": ["IMPLEMENTATION_PLAN.md", "docs/data.md"],
+  "verified_raw_sha256": "bc21a10a36453c0374f2a175f9afe2ec2a64b8127a3fb33e5e476b9e81032641"
+}
