@@ -87,9 +87,31 @@ Target path: `data/processed/cars_clean.csv`
 Dropped from the MVP feature set: anonymous index, `generation_name`, `city`,
 `province`.
 
+### Missingness audit (raw v1)
+
+Observed null counts on the verified raw file before cleaning:
+
+| Raw column | Missing | Rate | MVP handling |
+|---|---:|---:|---|
+| `mark`, `model`, `year`, `mileage`, `vol_engine`, `fuel`, `price`, `city`, `province` | `0` | `0` | mapped / validated |
+| `generation_name` | `30085` | `0.255113` | dropped from MVP features |
+
+There are **no nulls** in the seven mapped predictors/target. The practical gap is
+zero displacement:
+
+| Case | Count | Action |
+|---|---:|---|
+| `vol_engine == 0` total | `1248` | split by fuel |
+| Electric zeros | `873` | kept as valid `engine_capacity_cm3 = 0` |
+| Non-electric zeros | `375` | dropped (invalid combustion displacement) |
+
+Learned predictor imputation remains an ML-training concern. The exported cleaned
+CSV follows the shared non-null contract, so unrecoverable gaps are dropped and
+counted in the row audit rather than written as empty cells.
+
 Cleaning rules implemented in `src/data/cleaner.py`:
 
-1. Map and type-coerce source columns.
+1. Map and type-coerce source columns; record raw and mapped missingness.
 2. Drop rows with missing required text fields.
 3. Drop non-positive / non-finite targets.
 4. Drop invalid years and negative/non-integer mileage.
@@ -129,7 +151,9 @@ Observed after `python -m src.data all` on the verified raw file:
 | `rows_raw` | `117927` |
 | `rows_clean` | `109696` |
 | `rows_dropped` | `8231` |
-| dropped invalid engines | `375` |
+| mapped-schema nulls (7 columns) | `0` |
+| raw `generation_name` nulls | `30085` (column unused in MVP) |
+| dropped invalid engines | `375` (non-electric zero displacement) |
 | dropped exact duplicates | `7856` |
 | Electric with zero displacement kept | `873` before final dedup |
 | Fuel vocabulary | `CNG`, `Diesel`, `Electric`, `Gasoline`, `Hybrid`, `LPG` |

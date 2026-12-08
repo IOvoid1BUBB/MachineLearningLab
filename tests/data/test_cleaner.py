@@ -2,7 +2,15 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.data.cleaner import CLEAN_COLUMNS, clean_cars, export_clean_cars, normalize_fuel_type
+from src.data.cleaner import (
+    CLEAN_COLUMNS,
+    audit_missingness,
+    audit_raw_missingness,
+    clean_cars,
+    export_clean_cars,
+    map_raw_columns,
+    normalize_fuel_type,
+)
 from src.data.loader import load_raw_cars, sha256_file
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -16,6 +24,21 @@ def test_normalize_fuel_aliases():
     assert normalize_fuel_type("CNG") == "CNG"
 
 
+def test_audit_missingness_counts_null_predictors_and_target():
+    raw = load_raw_cars(DIRTY_RAW, verify_checksum=False)
+    mapped = map_raw_columns(raw)
+    audit = audit_missingness(mapped)
+    raw_audit = audit_raw_missingness(raw)
+
+    assert set(audit) == set(CLEAN_COLUMNS)
+    assert audit["brand"]["missing"] >= 1
+    assert audit["engine_capacity_cm3"]["missing"] >= 1
+    assert audit["price_pln"]["missing"] >= 1
+    assert 0.0 <= audit["brand"]["rate"] <= 1.0
+    assert "vol_engine" in raw_audit
+    assert raw_audit["vol_engine"]["missing"] >= 1
+
+
 def test_clean_cars_maps_schema_and_drops_invalid_rows(tmp_path):
     raw = load_raw_cars(DIRTY_RAW, verify_checksum=False)
     clean, report = clean_cars(raw)
@@ -23,6 +46,9 @@ def test_clean_cars_maps_schema_and_drops_invalid_rows(tmp_path):
     assert list(clean.columns) == list(CLEAN_COLUMNS)
     assert report.rows_raw == len(raw)
     assert report.rows_clean == len(clean)
+    assert report.missingness["engine_capacity_cm3"]["missing"] >= 1
+    assert report.raw_missingness["vol_engine"]["missing"] >= 1
+    assert report.zero_engine_combustion >= 1
     assert report.dropped_duplicates >= 1
     assert report.dropped_invalid_price >= 1
     assert report.dropped_invalid_year >= 1

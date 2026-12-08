@@ -67,6 +67,11 @@ class CleaningReport:
     dropped_invalid_fuel: int = 0
     dropped_duplicates: int = 0
     electric_zero_engine_kept: int = 0
+    missingness: dict[str, dict[str, float | int]] = field(default_factory=dict)
+    raw_missingness: dict[str, dict[str, float | int]] = field(default_factory=dict)
+    zero_engine_total: int = 0
+    zero_engine_electric: int = 0
+    zero_engine_combustion: int = 0
     fuel_vocabulary: list[str] = field(default_factory=list)
     brand_count: int = 0
     model_count: int = 0
@@ -94,6 +99,11 @@ class CleaningReport:
             "dropped_invalid_fuel": self.dropped_invalid_fuel,
             "dropped_duplicates": self.dropped_duplicates,
             "electric_zero_engine_kept": self.electric_zero_engine_kept,
+            "missingness": dict(self.missingness),
+            "raw_missingness": dict(self.raw_missingness),
+            "zero_engine_total": self.zero_engine_total,
+            "zero_engine_electric": self.zero_engine_electric,
+            "zero_engine_combustion": self.zero_engine_combustion,
             "fuel_vocabulary": list(self.fuel_vocabulary),
             "brand_count": self.brand_count,
             "model_count": self.model_count,
@@ -104,6 +114,34 @@ class CleaningReport:
             "output_path": self.output_path,
             "output_sha256": self.output_sha256,
         }
+
+
+def audit_missingness(frame: pd.DataFrame) -> dict[str, dict[str, float | int]]:
+    """
+    Count null values per cleaned-schema column after mapping/coercion.
+
+    Learned predictor imputation stays in the ML module; this audit documents
+    source gaps before rows are dropped to satisfy the non-null CSV contract.
+    """
+    rows = len(frame)
+    audit: dict[str, dict[str, float | int]] = {}
+    for column in CLEAN_COLUMNS:
+        series = frame[column]
+        missing = int(series.isna().sum())
+        rate = round((missing / rows) if rows else 0.0, 6)
+        audit[column] = {"missing": missing, "rate": rate}
+    return audit
+
+
+def audit_raw_missingness(raw: pd.DataFrame) -> dict[str, dict[str, float | int]]:
+    """Count null values in the raw source columns before mapping."""
+    rows = len(raw)
+    audit: dict[str, dict[str, float | int]] = {}
+    for column in raw.columns:
+        missing = int(raw[column].isna().sum())
+        rate = round((missing / rows) if rows else 0.0, 6)
+        audit[str(column)] = {"missing": missing, "rate": rate}
+    return audit
 
 
 def _normalize_text(value: object) -> str | None:
@@ -160,6 +198,8 @@ def clean_cars(raw: pd.DataFrame) -> tuple[pd.DataFrame, CleaningReport]:
     """
     mapped = map_raw_columns(raw)
     report = CleaningReport(rows_raw=len(mapped), rows_clean=0)
+    report.raw_missingness = audit_raw_missingness(raw)
+    report.missingness = audit_missingness(mapped)
     frame = mapped.copy()
 
     required_text = ["brand", "model", "fuel_type"]
@@ -185,6 +225,10 @@ def clean_cars(raw: pd.DataFrame) -> tuple[pd.DataFrame, CleaningReport]:
     # Electric with missing capacity becomes an explicit zero; combustion gaps drop.
     electric_mask = frame["fuel_type"] == "Electric"
     capacity = frame["engine_capacity_cm3"]
+    report.zero_engine_total = int((capacity == 0).sum())
+    report.zero_engine_electric = int((electric_mask & (capacity == 0)).sum())
+    report.zero_engine_combustion = int((~electric_mask & (capacity == 0)).sum())
+
     fill_electric = electric_mask & capacity.isna()
     frame.loc[fill_electric, "engine_capacity_cm3"] = 0
     capacity = frame["engine_capacity_cm3"]
