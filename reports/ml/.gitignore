@@ -1,0 +1,5 @@
+# Generated experiment artifacts remain local.
+experiment.json
+model_comparison.png
+residuals.png
+verification.json
