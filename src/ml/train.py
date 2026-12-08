@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import platform
+import sys
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -154,6 +155,13 @@ def train_experiment(
         if key in provenance and provenance[key] != actual:
             raise ValueError(f"Dataset {key} does not match provenance.")
     dataset = {**provenance, "sha256": digest, "row_count": len(frame)}
+    comparison = compare_models(frame)
+    return export_experiment(frame, dataset, comparison, model_dir=model_dir, report_dir=report_dir)
+
+
+def compare_models(frame: pd.DataFrame) -> dict:
+    """Run fixed training and evaluation independently of artifact publication."""
+    validate_dataset(frame)
     train_indices, test_indices = split_dataset(frame)
     training, testing = frame.iloc[train_indices], frame.iloc[test_indices]
     x_train, y_train = training[FEATURE_COLUMNS], training[TARGET_COLUMN]
@@ -162,6 +170,7 @@ def train_experiment(
     candidates = build_models()
     results = []
     for name, pipeline in candidates.items():
+        print(f"Cross-validating {name} (3 folds)...", file=sys.stderr, flush=True)
         fold_results = []
         for fit_indices, valid_indices in folds:
             fitted = clone(pipeline).fit(x_train.iloc[fit_indices], y_train.iloc[fit_indices])
@@ -180,15 +189,61 @@ def train_experiment(
             }
         )
     best_model = select_best_model(results)
+    print(f"Selected on validation MAE: {best_model}", file=sys.stderr, flush=True)
     # Freeze selection before fitting the full training partition and touching the test set.
     selected_pipeline = None
     selected_predictions = None
     for result in results:
+        print(f"Fitting and evaluating {result['name']}...", file=sys.stderr, flush=True)
         fitted = candidates[result["name"]].fit(x_train, y_train)
         predictions = fitted.predict(x_test)
         result["test"] = regression_metrics(y_test, predictions)
         if result["name"] == best_model:
             selected_pipeline, selected_predictions = fitted, predictions
+    return {
+        "best_model": best_model,
+        "models": results,
+        "pipeline": selected_pipeline,
+        "predictions": selected_predictions,
+        "train_indices": train_indices,
+        "test_indices": test_indices,
+        "folds": folds,
+        "model_parameters": {
+            name: pipeline.named_steps["regressor"].get_params()
+            for name, pipeline in candidates.items()
+        },
+    }
+
+
+def export_experiment(
+    frame: pd.DataFrame,
+    dataset: dict,
+    comparison: dict,
+    *,
+    model_dir: Path,
+    report_dir: Path,
+) -> dict:
+    """Publish a completed comparison only with validated dataset provenance."""
+    model_dir, report_dir = Path(model_dir), Path(report_dir)
+    validate_provenance(dataset)
+    validate_dataset(frame)
+    if dataset["row_count"] != len(frame):
+        raise ValueError("Dataset row_count does not match the frame being exported.")
+    if frame["year"].max() > date.fromisoformat(dataset["collected_to"]).year:
+        raise ValueError("Production year exceeds dataset collection coverage.")
+    if dataset["synthetic"] and (
+        model_dir.resolve() == MODEL_DIR.resolve() or report_dir.resolve() == REPORT_DIR.resolve()
+    ):
+        raise ValueError("Synthetic experiments require temporary model and report directories.")
+    digest = dataset["sha256"]
+    results = comparison["models"]
+    best_model = comparison["best_model"]
+    selected_pipeline = comparison["pipeline"]
+    selected_predictions = comparison["predictions"]
+    train_indices, test_indices = comparison["train_indices"], comparison["test_indices"]
+    folds = comparison["folds"]
+    training, testing = frame.iloc[train_indices], frame.iloc[test_indices]
+    x_train, y_test = training[FEATURE_COLUMNS], testing[TARGET_COLUMN]
     version = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ") + "-" + digest[:12]
     metrics = {
         "schema_version": 1,
@@ -201,13 +256,23 @@ def train_experiment(
             "validation": "3-fold CV on training partition",
             "test": "held-out 20%",
         },
-        "models": results,
+        "models": [
+            {
+                "name": result["name"],
+                **{
+                    split: {key: value for key, value in result[split].items() if key != "mse"}
+                    for split in ("validation", "test")
+                },
+            }
+            for result in results
+        ],
     }
     metadata = build_metadata(x_train, dataset, version)
     experiment = {
         "model_version": version,
+        "models": results,
         "dataset_sha256": digest,
-        "synthetic": provenance["synthetic"],
+        "synthetic": dataset["synthetic"],
         "random_state": RANDOM_STATE,
         "selection": "Minimum arithmetic mean training CV MAE; ties use candidate order",
         "split": "Seeded 80/20 group shuffle; shuffled 3-fold KFold over training groups",
@@ -221,10 +286,7 @@ def train_experiment(
         "train_row_indices": train_indices.tolist(),
         "test_row_indices": test_indices.tolist(),
         "cv_validation_row_indices": [train_indices[valid].tolist() for _, valid in folds],
-        "model_parameters": {
-            name: pipeline.named_steps["regressor"].get_params()
-            for name, pipeline in candidates.items()
-        },
+        "model_parameters": comparison["model_parameters"],
         "library_versions": library_versions(),
         "interpretation": (
             "Historical listing prices in PLN, not current market or transaction prices"
@@ -251,13 +313,18 @@ def main() -> None:
     parser.add_argument(
         "--provenance",
         type=Path,
-        help="Verified dataset provenance JSON (default: CSV path with .provenance.json suffix)",
+        help=(
+            "Verified provenance JSON "
+            "(default: CSV sidecar, then reports/ml/dataset_provenance.json)"
+        ),
     )
     args = parser.parse_args()
     try:
         if not args.data.is_file():
             raise FileNotFoundError(f"Cleaned dataset is not available: {args.data}")
         provenance_path = args.provenance or args.data.with_suffix(".provenance.json")
+        if args.provenance is None and not provenance_path.is_file():
+            provenance_path = REPORT_DIR / "dataset_provenance.json"
         if not provenance_path.is_file():
             raise FileNotFoundError(f"Verified dataset provenance is required: {provenance_path}")
         provenance = json.loads(provenance_path.read_text(encoding="utf-8"))

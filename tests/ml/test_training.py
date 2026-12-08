@@ -1,5 +1,7 @@
 import hashlib
 import json
+import shutil
+import sys
 
 import joblib
 import numpy as np
@@ -63,7 +65,7 @@ def test_export_contract_training_only_metadata_and_plots(trained_artifacts, fra
         assert bounds == {"min": int(training[column].min()), "max": int(training[column].max())}
     for model in metrics["models"]:
         for split in ("validation", "test"):
-            assert set(model[split]) == {"mae", "mse", "rmse", "r2"}
+            assert set(model[split]) == {"mae", "rmse", "r2"}
             assert all(np.isfinite(v) for v in model[split].values())
     assert (
         metadata["dataset"]["sha256"]
@@ -78,6 +80,27 @@ def test_export_contract_training_only_metadata_and_plots(trained_artifacts, fra
     experiment = json.loads((root / "reports/experiment.json").read_text())
     assert experiment["row_counts"]["total"] == len(frame)
     assert experiment["synthetic"] is True
+    for model in experiment["models"]:
+        for split in ("validation", "test"):
+            assert set(model[split]) == {"mae", "mse", "rmse", "r2"}
+            if split == "test":
+                assert model[split]["mse"] == pytest.approx(model[split]["rmse"] ** 2)
+
+
+def test_exported_artifacts_can_be_read_by_application(trained_artifacts, tmp_path):
+    from app import load_real_artifacts
+
+    root, metrics = trained_artifacts
+    model_dir = tmp_path / "models"
+    shutil.copytree(root / "models", model_dir)
+    path = model_dir / "metadata.json"
+    metadata = json.loads(path.read_text(encoding="utf-8"))
+    # Bypass only the real-data guard in this temporary, synthetic compatibility test.
+    metadata["dataset"]["synthetic"] = False
+    path.write_text(json.dumps(metadata), encoding="utf-8")
+    loaded_metadata, loaded_metrics = load_real_artifacts(model_dir)
+    assert loaded_metadata["model_version"] == metrics["model_version"]
+    assert loaded_metrics == metrics
 
 
 def test_serialization_round_trip(trained_artifacts, frame, tmp_path):
@@ -131,3 +154,24 @@ def test_provenance_hash_mismatch_is_rejected(metadata, fixtures_dir, tmp_path):
             model_dir=tmp_path / "models",
             report_dir=tmp_path / "reports",
         )
+
+
+def test_cli_reads_project_provenance_when_csv_sidecar_is_absent(
+    metadata, fixtures_dir, tmp_path, monkeypatch, capsys
+):
+    from src.ml import train
+
+    data_path = fixtures_dir / "sample_cars.csv"
+    provenance = metadata["dataset"]
+    (tmp_path / "dataset_provenance.json").write_text(json.dumps(provenance), encoding="utf-8")
+    monkeypatch.setattr(train, "REPORT_DIR", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["src.ml.train", "--data", str(data_path)])
+
+    def run(data, supplied_provenance):
+        assert data == data_path
+        assert supplied_provenance == provenance
+        return {"status": "test invocation"}
+
+    monkeypatch.setattr(train, "train_experiment", run)
+    train.main()
+    assert json.loads(capsys.readouterr().out) == {"status": "test invocation"}
