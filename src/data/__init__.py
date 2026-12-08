@@ -4,6 +4,8 @@ from src.data.analysis import load_clean_cars, run_eda, summarize_clean_cars
 from src.data.cleaner import (
     CLEAN_COLUMNS,
     CleaningReport,
+    audit_missingness,
+    audit_raw_missingness,
     clean_cars,
     export_clean_cars,
     prepare_clean_dataset,
@@ -19,6 +21,8 @@ __all__ = [
     "CLEAN_COLUMNS",
     "CleaningReport",
     "EXPECTED_RAW_SHA256",
+    "audit_missingness",
+    "audit_raw_missingness",
     "clean_cars",
     "export_clean_cars",
     "load_clean_cars",
