@@ -1,87 +1,87 @@
 # Architecture
 
 CarValueAI is a local Python application with three modules exchanging files and
-one in-process prediction function. It has no separate backend, database or API.
+one in-process prediction function. Training runs separately from Streamlit.
 
-| Module | Responsibility | Output |
+| Module | Entry points | Outputs / consumers |
 |---|---|---|
-| Data Engineering & EDA | Audit source, clean deterministically, export data and analysis | CSV and EDA report |
-| Machine Learning | Split data, fit preprocessing/regression, evaluate and persist | Joblib pipeline and JSON artifacts |
-| Application & UI | Polish form, validation, prediction and metric presentation | Local Streamlit interface |
+| Data Engineering & EDA | `python -m src.data verify-raw/prepare/eda` | Clean CSV for ML; EDA figures and summary |
+| Machine Learning | `python -m src.ml.train`; `src.ml.predict.predict_price` | Complete pipeline, JSON artifacts and ML reports; inference for UI |
+| Application & UI | `python -m streamlit run app.py` | Polish form, PLN prediction, comparison and held-out metrics |
 
 ```mermaid
 flowchart TD
-    A[Raw Dataset] --> B[Data Engineering]
-    B --> C[Processed Dataset]
-    C --> D[Machine Learning]
-    D --> E[Model and Metadata]
-    E --> F[Streamlit Application]
+    R["Raw CSV"] --> D["Data cleaning"]
+    D --> C["Clean CSV"]
+    C --> T["Training and CV"]
+    T --> P["Saved pipeline"]
+    T --> J["Metrics and metadata"]
+    P --> I["Prediction function"]
+    J --> I
+    J --> U["Streamlit UI"]
+    U --> I
+    I --> U
 ```
 
-The diagram flows vertically for readability. Training runs separately from the
-application. The UI calls `src/ml/predict.py:predict_price` in the same process;
-the pipeline performs the same preprocessing at training and inference time.
+## Files and boundaries
 
-## Directory layout
+- `src/data/loader.py` verifies raw SHA-256 and loads source columns.
+  `cleaner.py` maps, validates, deduplicates and exports
+  `data/processed/cars_clean.csv`; `analysis.py` produces `reports/eda/`.
+- `src/ml/preprocessing.py` validates the cleaned schema, constructs preprocessing
+  and group-safe holdout/CV partitions. `train.py` compares five fixed pipelines
+  and selects by training CV MAE. `evaluate.py` computes metrics and plots.
+- `models/model.joblib` holds the fitted winning pipeline and preprocessing.
+  `metrics.json` separates validation/test results; `metadata.json` supplies
+  training-only categories, mappings, ranges, provenance, library versions and
+  schema/model identities.
+- `reports/ml/experiment.json` records all four metrics, parameters and row indices.
+  `model_comparison.png` and `residuals.png` visualize the real experiment.
+  `dataset_provenance.json` is versioned input; generated ML reports are ignored.
+- `app.py` validates real metadata and metrics. `src/ui/components.py` builds
+  selectors from metadata and calls the prediction API after validation in
+  `src/ui/validation.py`. Asking price is used only for display comparison.
 
-```text
-MachineLearningLab/
-├── .github/workflows/ci.yml
-├── assets/
-├── data/
-│   ├── raw/
-│   └── processed/
-├── docs/
-│   ├── architecture.md
-│   └── data-contract.md
-├── models/
-├── reports/
-│   ├── eda/
-│   └── ml/
-├── src/
-│   ├── __init__.py
-│   ├── data/__init__.py
-│   ├── ml/__init__.py
-│   └── ui/__init__.py
-├── tests/
-│   ├── data/
-│   ├── ml/
-│   ├── ui/
-│   └── fixtures/
-├── .gitignore
-├── AGENTS.md
-├── IMPLEMENTATION_PLAN.md
-├── README.md
-├── requirements.txt
-└── pyproject.toml
+The [shared contract](data-contract.md) is authoritative where the original plan
+differs. CSV datasets are tracked under the current agent instructions. Binary
+models and generated training artifacts are local and excluded from Git.
+
+## Training and inference
+
+Identical six-feature tuples stay in the same partition even if targets differ.
+Seed 42 controls the approximately 80/20 group split and shuffled three-fold
+training validation. Every fold fits its own preprocessing. Selection uses mean
+validation MAE before touching the test set. The saved model remains fitted on
+the training partition.
+
+```python
+from src.ml.predict import predict_price
+
+price = predict_price(car_data)  # exactly six input features; Python float, PLN
 ```
 
-The existing repository root is retained; no nested `CarValueAI/` copy is created.
-Empty output directories use `.gitkeep`. Source packages contain only package
-markers at this stage; `app.py` and prediction logic belong to later tasks.
+Inference loads the current bundle per call, validates its identities and library
+versions, checks input types/ranges and known brand/model membership, then calls
+the complete pipeline. There is no model load at module import time.
+Invalid inputs raise `ValueError`, missing artifacts `FileNotFoundError`, and
+corrupt/incompatible bundles or invalid model output `RuntimeError`.
 
-## Integration and independent development
+Metadata, metrics and pipeline must share schema 1 and one `model_version`.
+Load only trusted Joblib files. Export is not transactional: stop the UI during
+training and do not mix files from different runs. Retrain after environment
+changes.
 
-The shared [data contract](data-contract.md) specifies CSV, JSON and Joblib paths
-and schemas. Data exports `data/processed/cars_clean.csv`. ML consumes that CSV,
-then exports the pipeline, metrics and metadata under `models/`. UI reads JSON
-for fields, ranges, provenance and metric labels, and calls the prediction API.
-All three artifacts must have compatible versions before inference is enabled.
+## Verification and interpretation
 
-Data work can use the synthetic CSV as an expected output example. ML can use it
-to develop preprocessing and integration tests without publishing synthetic
-metrics as experiment results. UI can read the sample JSON and inject a test-local
-mock with the documented prediction signature, returning a clearly synthetic
-value. Mocks are not implemented as production modules and must be removed from
-the final demonstration path. Missing real artifacts must produce a clear error.
+Unit tests cover each module. `tests/integration/test_smoke.py` joins cleaning,
+serialized inference and the Streamlit form using temporary synthetic data.
+It also verifies that the production entry rejects a synthetic trained bundle.
+Real validation is separate: dataset hash, split isolation, training-only
+metadata, held-out pipeline metrics and three actual-model UI submissions were
+checked on 9 December 2026.
 
-Fit preprocessing only on the training partition or training folds. Choose models
-using training-only validation before evaluating the held-out test partition.
-Persist the complete pipeline so the UI does not recreate preprocessing.
-
-## Interpretation limits
-
-The target is a historical listing price in PLN. It does not represent a completed
-transaction or the current market. Show the dataset's collection period and
-limitations beside predictions. Verify actual provenance during the data task;
-synthetic fixture dates and prices are not evidence about the real source.
+Existing EDA describes the full cleaned dataset; it is not an independent test
+evaluation. No test-driven tuning was added during integration. The target is a
+January 2022 listing price, not a transaction price or current market value.
+See [README](../README.md) for reproduction limitations and
+[ML documentation](machine-learning.md) for methodology.
