@@ -92,3 +92,16 @@ def test_clean_export_is_utf8_comma_no_index(tmp_path):
     assert first_row.count(",") == len(CLEAN_COLUMNS) - 1
     assert not header.startswith("Unnamed")
     assert not first_row.split(",", 1)[0].isdigit()
+
+
+def test_clean_export_has_deterministic_lf_bytes(tmp_path):
+    raw = load_raw_cars(DIRTY_RAW, verify_checksum=False)
+    clean, _ = clean_cars(raw)
+    first = export_clean_cars(clean, tmp_path / "first.csv")
+    second = export_clean_cars(clean, tmp_path / "second.csv")
+    content = first.read_bytes()
+    assert b"\r" not in content
+    assert content.endswith(b"\n")
+    assert content.decode("utf-8").splitlines()[0] == ",".join(CLEAN_COLUMNS)
+    assert content == second.read_bytes()
+    assert sha256_file(first) == sha256_file(second)

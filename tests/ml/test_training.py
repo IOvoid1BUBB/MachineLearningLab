@@ -97,6 +97,7 @@ def test_exported_artifacts_can_be_read_by_application(trained_artifacts, tmp_pa
     metadata = json.loads(path.read_text(encoding="utf-8"))
     # Bypass only the real-data guard in this temporary, synthetic compatibility test.
     metadata["dataset"]["synthetic"] = False
+    metadata["dataset"].update(license="Test fixture only", downloaded_at="2026-12-09")
     path.write_text(json.dumps(metadata), encoding="utf-8")
     loaded_metadata, loaded_metrics = load_real_artifacts(model_dir)
     assert loaded_metadata["model_version"] == metrics["model_version"]

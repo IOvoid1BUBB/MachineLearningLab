@@ -20,7 +20,7 @@ wykonać `python -m src.ml.train --data data/processed/cars_clean.csv` w zgodnym
 środowisku. Nie podmieniać artefaktów na fixtures i nie trenować podczas wystąpienia.
 Trening jest oddzielnym, dłuższym krokiem.
 
-Zestaw referencyjny: `20261209T115358628861Z-fdbf3d3565e0`. Model, metryki i metadane
+Zestaw referencyjny: `20261209T141845178158Z-fdbf3d3565e0`. Model, metryki i metadane
 muszą należeć do jednego przebiegu. Zmiana bibliotek wymaga ponownego treningu.
 
 ## Rzeczywiście sprawdzone scenariusze
@@ -91,6 +91,13 @@ rzeczywistych wynikach; nie prezentować syntetycznej ceny jako predykcji.
 Notebooki nie mają zapisanych outputów wykonania; notebook 02 zawiera tabelę
 wcześniejszego rzeczywistego eksperymentu w Markdown. Wykresy nadal wymagają
 lokalnych plików PNG.
-Pełna instalacja z przypiętych zależności i odtworzenie surowego CSV pozostają
-niezweryfikowane z powodu ograniczeń sieci. Przed wystąpieniem sprawdzić komputer
+Odtworzenie danych z oryginalnego Kaggle v1 potwierdzono 9 grudnia: oczyszczony
+CSV jest identyczny bajtowo. Instalacja z przypiętych zależności na Pythonie 3.11
+pozostaje niezweryfikowana, ponieważ interpreter 3.11 nie jest zainstalowany. Przed wystąpieniem sprawdzić komputer
 zespołu, wykonać próbę i zachować gotowy lokalny model oraz wykresy.
+
+Próba zespołowa pozostaje do wykonania:
+
+- Uruchomić aplikację na docelowym komputerze i przejść scenariusze A–C.
+- Zmierzyć czas całego wystąpienia oraz demonstracji.
+- Sprawdzić dostępność modelu i obu wykresów oraz lokalnej kopii awaryjnej.

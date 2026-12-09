@@ -35,9 +35,10 @@ See [architecture](docs/architecture.md) and [shared contract](docs/data-contrac
 [Car Prices Poland](https://www.kaggle.com/datasets/aleksandrglotov/car-prices-poland),
 version 1, by Aleksandr Glotov. The existing [source audit](docs/data.md) records
 the publisher-declared **CC0: Public Domain** license and January 2022 collection
-window. Individual listing dates are unavailable. The publisher metadata could
-not be independently retrieved during this integration session; the raw CSV is
-not present locally.
+window. Individual listing dates are unavailable. The original Kaggle metadata and version-1 archive were retrieved again on
+9 December 2026. CC0 is still the publisher-declared license. Raw SHA-256
+matched the source audit, and fresh cleaning reproduced the working UTF-8/LF
+CSV byte-for-byte in a temporary location.
 
 The available cleaned file has **109,696 rows**, 23 brands, 328 models and six fuel
 categories. Features: `brand`, `model`, `year`, `mileage_km`,
@@ -82,7 +83,7 @@ The smallest **mean CV MAE** selects Random Forest before test evaluation.
 The saved pipeline remains fitted on the training partition.
 
 The final real-data training run on 9 December 2026 reproduced the previous
-results exactly: `20261209T115358628861Z-fdbf3d3565e0`. The saved pipeline was checked
+results exactly: `20261209T141845178158Z-fdbf3d3565e0`. The saved pipeline was checked
 against the holdout again. Test results are separate from CV:
 
 | Model | CV MAE (PLN) | Test MAE (PLN) | Test MSE (PLN²) | Test RMSE (PLN) | Test R² |
@@ -99,15 +100,21 @@ See [ML methodology and configuration](docs/machine-learning.md).
 
 ## Installation
 
-Use Python 3.11 (CI reference) or a supported newer version. In Git Bash:
+Python **3.11** is the CI reference and the target for a clean installation.
+It is not installed on the current presentation computer (`py -3.11` reports
+no suitable runtime). After installing Python 3.11, use a separate environment
+without replacing the existing demo environment:
 
 ```bash
-python -m venv .venv
-source .venv/Scripts/activate
+py -3.11 -m venv .venv-release
+source .venv-release/Scripts/activate
 python -m pip install -r requirements.txt
+python -m pip check
+python -m pytest -v
 ```
 
-On Linux/macOS, activate with `source .venv/bin/activate`.
+On Linux/macOS, create with `python3.11 -m venv .venv-release` and activate
+with `source .venv-release/bin/activate`.
 For an existing demo environment, activate it without recreating it.
 Load only trusted Joblib files. Training/loading require matching scientific
 library versions and Python major/minor versions. Retrain after changing
@@ -130,22 +137,9 @@ exports:
 
 Training overwrites generated artifacts; stop inference during retraining.
 It can take substantially longer than fixture tests. No tuning or test-driven
-reselection is performed. If the hash fails on a Windows checkout, check line
-endings: LF-to-CRLF conversion changes bytes without changing records.
-Do not alter provenance to conceal a different dataset.
-
-For the current CRLF checkout, integration used a temporary LF copy. This
-preserves records and verifies the original audited hash without changing the
-versioned CSV:
-
-```bash
-task_csv_dir=$(mktemp -d)
-sed 's/\r$//' data/processed/cars_clean.csv > "$task_csv_dir/cars_clean.csv"
-python -m src.ml.train --data "$task_csv_dir/cars_clean.csv"
-```
-
-A repository LF policy for CSV files is the proposed permanent fix; it has not
-been applied in this task.
+reselection is performed. CSV exports explicitly use LF, and `.gitattributes` enforces LF for tracked
+CSV files on Windows and Linux. The working CSV matches the audited hash;
+no temporary CSV copy is required. Hash and provenance validation stay enabled.
 
 ## Running the Application
 
@@ -160,11 +154,10 @@ An optional positive asking price enables comparison:
 `(estimate - asking) / asking × 100%`. The UI shows the estimate above/below
 the asking price, without a purchase recommendation.
 
-**Outstanding integration issue:** when artifacts are missing, the current
-`app.py` still opens a labeled synthetic development demo with a fixed 50,000 PLN
-value. Finalization requires replacing that fallback with an actionable training
-message. This fallback remains an outstanding finalization item. Always run the real
-artifact preflight in the demo script before presenting.
+Startup validates all three artifacts, the complete pipeline and library
+compatibility. Missing, corrupt or incompatible artifacts show a Polish error
+and the standard training command. No prediction form, synthetic price or
+example metrics are displayed in that state.
 
 ## Testing and Code Quality
 
@@ -181,13 +174,25 @@ Streamlit using temporary synthetic bundles. The production entry rejects
 synthetic metadata. A separate real smoke test submitted three observed vehicles
 through the actual pipeline and Streamlit AppTest and checked comparisons.
 
-CI installs dependencies and runs Ruff/Pytest on Python 3.11; its actual remote
-run was not verified. Local integration used an existing Python 3.14 environment
-with installed versions differing from requirement pins. A new isolated
-environment was created, but installation failed because network sockets were
-blocked (WinError 10013); the raw download also failed. Installation with pinned
-dependencies and raw-to-clean reproducibility remain unverified. Local success
-does not establish success in that clean environment.
+The last observed GitHub Actions run succeeded for commit
+`7ea021b580290fcf81346f4470054731782edd9f`
+([run](https://github.com/IOvoid1BUBB/MachineLearningLab/actions/runs/48315545281)).
+It does not include these uncommitted final fixes. No push was performed.
+
+Local validation uses the existing **Python 3.14.0** demo environment with
+NumPy 2.4.6, Pandas 2.3.3, Scikit-learn 1.9.1, Joblib 1.6.0 and Streamlit 1.52.2.
+The model records matching inference versions. These are different from several
+requirement pins. A clean Python 3.11 installation and training remain
+unverified because that interpreter is unavailable; do not copy this model
+into a different environment without retraining. `pip check` passes locally.
+Raw-to-clean reproduction is now verified against the original Kaggle archive.
+
+If Windows denies access to Pytest's old temporary directory, use a fresh one:
+
+```bash
+test_root=$(mktemp -d -t carvalueai-tests.XXXXXX)
+python -m pytest -v -p no:cacheprovider --basetemp="$test_root"
+```
 
 ## Project Structure
 
@@ -230,4 +235,4 @@ Integration verifies boundaries and prepares shared documentation/demo materials
 - Existing EDA uses the full cleaned dataset; it is descriptive, not independent
   validation evidence. Fixed parameters and CV selection use training data.
 - Demo examples are training observations and demonstrate operation, not accuracy.
-- Raw-data reproduction, clean installation and a timed team rehearsal are pending.
+- Clean Python 3.11 installation and a timed team rehearsal are pending.

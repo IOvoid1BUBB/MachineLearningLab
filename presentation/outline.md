@@ -25,8 +25,8 @@ pojemności oraz 7856 duplikatów. Elektryczne samochody zachowują poprawne zer
 
 Pokazać 2–3 istniejące wykresy. EDA opisuje cały oczyszczony zbiór, dlatego nie
 przedstawiać go jako niezależnej walidacji modelu ani analizy wyłącznie treningowej.
-Źródło i licencję przywołać jako deklarację wydawcy zapisaną we wcześniejszym audycie;
-ponowne pobranie oryginału podczas integracji zablokowała sieć.
+Źródło i licencję przywołać jako deklarację wydawcy Kaggle. 9 grudnia ponownie
+pobrano oryginał, zweryfikowano checksum i odtworzono identyczny oczyszczony CSV.
 
 ## Część 2 — Machine Learning & Model Evaluation (około 4 minut)
 
@@ -53,9 +53,8 @@ zakupową, a samochód z przykładu nie stanowi niezależnego pomiaru dokładno�
 
 Zakończyć ograniczeniami: styczeń 2022, ceny ofertowe, tylko sześć cech, brak
 gwarancji aktualnej wartości. Testy integracyjne korzystają z fixtures, natomiast
-scenariusze demonstracji zostały obliczone rzeczywistym modelem. Instalacja na
-czysto i odtworzenie surowych danych wymagają jeszcze sprawdzenia poza środowiskiem
-z zablokowaną siecią.
+scenariusze demonstracji zostały obliczone rzeczywistym modelem. Odtworzenie danych jest potwierdzone. Instalacja na czysto wymaga Pythona 3.11,
+którego nie ma na tym komputerze; lokalny pokaz korzysta ze zgodnego środowiska 3.14.
 
 ## Materiały i przygotowanie
 

@@ -18,13 +18,17 @@ and displays a PLN estimate plus held-out model metrics from
 An optional comparison reports the estimate minus the asking price in PLN and
 as a percentage of the asking price. A zero or negative asking price is rejected
 so the percentage is defined. Missing, malformed or incompatible artifacts
-produce a Polish explanation with a next step. If model artifacts are missing,
-the local app opens a development demo using synthetic fixtures and a fixed
-50,000 PLN placeholder. A prominent warning labels the value and metrics as
-example data; they are not a prediction or experiment results. The warning is
-the only interface difference in demo mode. This mode is only for checking the
-interface and must not be presented as evidence about vehicle prices or model
-quality.
+produce a Polish explanation and the training command:
+
+```bash
+python -m src.ml.train --data data/processed/cars_clean.csv
+```
+
+Startup validates the complete pipeline and library versions before rendering.
+No form, predictions or evaluation metrics are shown without valid artifacts.
+Synthetic fixtures and mock predictors are used exclusively by tests.
+
+Run the application tests with `python -m pytest tests/ui -v`.
 
 The estimate describes historical listing prices during the collection period
 shown by the app. It does not represent a current market value or transaction

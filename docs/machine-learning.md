@@ -12,7 +12,7 @@ The cleaned CSV is now available and its SHA-256 matches the Data Engineering
 audit: `fdbf3d3565e0113439b132dd5904da706e56dc7a41ad713efa9161b4b358f87e`.
 It contains 109,696 rows and 101,097 distinct six-feature groups. Seed 42 produces
 87,601 training rows and 22,095 test rows, with no overlapping feature groups.
-The five-model real-data experiment completed on 8 December 2026. Its winning
+The final five-model real-data experiment completed on 9 December 2026. Its winning
 pipeline, complete JSON artifacts and plots are available locally.
 Fixture experiments belong exclusively to tests and temporary directories.
 
@@ -149,9 +149,9 @@ an interrupted export. Keep the environment used for training: inference require
 matching NumPy, Pandas, Scikit-learn and Joblib versions and matching Python
 major/minor versions. Only load trusted local Joblib files.
 
-## Completed real-data experiment — 8 December 2026
+## Completed real-data experiment — 9 December 2026
 
-Run identifier: `20261208T195428257899Z-fdbf3d3565e0`. The selected model is
+Run identifier: `20261209T141845178158Z-fdbf3d3565e0`. The selected model is
 `random_forest`, chosen by the smallest mean validation MAE before holdout
 evaluation. No test-driven parameter changes or model reselection were made.
 
@@ -170,14 +170,19 @@ RMSE being substantially larger than MAE also signals the impact of large errors
 These observations describe this historical dataset and this split; they do not
 establish performance on today's market.
 
-The exported pipeline reproduced pre-serialization predictions for 25 real
-training observations with rtol 1e-10 and atol 1e-8. Both the holdout and all
-validation folds had zero overlapping feature groups. Streamlit's application
-loader accepted the real artifacts, and an AppTest submitted an observed Alfa
-Romeo 147 (2001, 196,000 km, 1,600 cm³, Gasoline) and displayed 7,527 PLN.
-The raw prediction was 7,527.475033126119 PLN. This is a pipeline smoke test,
-not an additional independent accuracy estimate. Details are saved locally in
-`reports/ml/verification.json`.
+The final pipeline was reloaded and its predictions on all 22,095 held-out
+rows reproduced all four recorded test metrics. Recomputing the seed-42 split
+reproduced every saved row index. Holdout and validation feature groups were
+disjoint; metadata categories matched the training partition. All five model
+metrics exactly matched the previous real-data run, without parameter changes.
+
+A real Streamlit AppTest passed three training-observation examples from the
+demo script, brand/model selection, numeric inputs, Electric displacement,
+asking-price differences and percentages, a changed-mileage prediction,
+the five-model dashboard and rejection of a zero asking price. The Alfa Romeo
+147 estimate remains 7,527.475033126119 PLN. These are operational smoke tests,
+not additional independent accuracy estimates. The older local
+`reports/ml/verification.json` remains a record of the 8 December check.
 
 ## Prediction interface
 
@@ -252,6 +257,35 @@ Git Bash with a fresh temporary directory and disable the unwritable cache:
 ```bash
 test_root=$(mktemp -d -t carvalueai-tests.XXXXXX) && python -m pytest -p no:cacheprovider --basetemp="$test_root"
 ```
+
+## Final release verification — 9 December 2026
+
+The standard command `python -m src.ml.train --data data/processed/cars_clean.csv`
+completed successfully after restoring LF. The CSV digest still equals
+`fdbf3d3565e0113439b132dd5904da706e56dc7a41ad713efa9161b4b358f87e`.
+The original Kaggle v1 raw file was downloaded again, checksum-verified and
+cleaned in isolation; its output was byte-identical to the working CSV.
+
+The existing demo environment is Python 3.14.0, NumPy 2.4.6, Pandas 2.3.3,
+Scikit-learn 1.9.1, Joblib 1.6.0, Matplotlib 3.11.2, Streamlit 1.52.2,
+Pytest 8.3.4 and Ruff 0.15.12. Artifact inference versions match this environment.
+All 83 tests pass; Ruff lint/format and local `pip check` pass. Pytest uses a
+fresh temporary root because an older default temporary directory is inaccessible.
+An unrelated installed pytest-asyncio plugin emits a deprecation warning.
+
+Python 3.11 remains the clean-install/CI reference. The launcher reports
+`No suitable Python runtime found` for `py -3.11`. No new Python 3.11 environment,
+pinned dependency installation or training in that environment is claimed.
+Use the separate environment instructions in README and retrain there after
+installing the interpreter. Do not copy the Python 3.14 bundle into it.
+
+Before retraining, the prior working bundle was copied outside the repository.
+A separate final backup contains the current coherent artifacts, CSV, dataset
+hash, library versions, real demo predictions and launch command. Neither backup
+is staged in Git. The Streamlit server at `http://127.0.0.1:8502` answers its health
+check. Browser rendering could not be verified because the embedded browser
+failed to attach and access to Chrome timed out; visual inspection and the timed
+team rehearsal remain manual steps.
 
 ## Limitations
 

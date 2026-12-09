@@ -121,11 +121,60 @@ def test_runtime_reports_missing_artifacts_in_polish(tmp_path):
         load_real_artifacts(tmp_path)
 
 
-def test_app_startup_opens_clearly_labeled_demo_without_artifacts(tmp_path):
+@pytest.mark.parametrize("missing_name", ["model.joblib", "metadata.json", "metrics.json"])
+def test_app_startup_stops_without_required_artifacts(tmp_path, missing_name):
+    for name in ("model.joblib", "metadata.json", "metrics.json"):
+        if name != missing_name:
+            (tmp_path / name).write_bytes(b"{}")
     app_test = AppTest.from_function(_run_app_with_missing_artifacts, args=(str(tmp_path),)).run()
+    assert not app_test.exception
+    assert any("Nie znaleziono wymaganych artefaktów" in item.value for item in app_test.error)
+    assert any(
+        "python -m src.ml.train --data data/processed/cars_clean.csv" in item.value
+        for item in app_test.code
+    )
+    assert not app_test.selectbox
+    assert not app_test.number_input
+    assert not app_test.button
+    assert not app_test.dataframe
+    assert not app_test.success
 
-    assert any("TRYB DEMONSTRACYJNY" in item.value for item in app_test.warning)
-    assert any("Wyniki modeli" in item.value for item in app_test.subheader)
-    app_test.button[0].click().run()
-    assert any("Szacowana cena ofertowa: **50 000 zł**" in item.value for item in app_test.success)
-    assert all("example_" not in name for name in app_test.dataframe[0].value["Model"])
+
+def test_app_startup_stops_with_corrupt_artifacts(tmp_path):
+    for name in ("model.joblib", "metadata.json", "metrics.json"):
+        (tmp_path / name).write_bytes(b"corrupt")
+    app_test = AppTest.from_function(_run_app_with_missing_artifacts, args=(str(tmp_path),)).run()
+    assert not app_test.exception
+    assert any("Nie można uruchomić aplikacji" in item.value for item in app_test.error)
+    assert not app_test.selectbox
+    assert not app_test.button
+    assert not app_test.dataframe
+
+
+@pytest.mark.parametrize("failure", ["corrupt_pipeline", "incompatible_libraries"])
+def test_app_startup_validates_pipeline_before_showing_form(tmp_path, metadata, metrics, failure):
+    from src.ml.train import library_versions
+
+    metadata.pop("fixture_notice", None)
+    metrics.pop("fixture_notice", None)
+    metadata["dataset"].update(
+        synthetic=False,
+        sha256="0" * 64,
+        row_count=100,
+        license="Test-only provenance for startup failure validation",
+        downloaded_at="2026-12-09",
+    )
+    metadata["library_versions"] = library_versions()
+    if failure == "incompatible_libraries":
+        metadata["library_versions"]["scikit-learn"] = "0.0.0"
+    (tmp_path / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+    (tmp_path / "metrics.json").write_text(json.dumps(metrics), encoding="utf-8")
+    (tmp_path / "model.joblib").write_bytes(b"corrupt pipeline")
+    with pytest.raises(RuntimeError, match="Incompatible or corrupt ML artifacts"):
+        load_real_artifacts(tmp_path)
+    app_test = AppTest.from_function(_run_app_with_missing_artifacts, args=(str(tmp_path),)).run()
+    assert not app_test.exception
+    assert any("Nie można uruchomić aplikacji" in item.value for item in app_test.error)
+    assert not app_test.selectbox
+    assert not app_test.button
+    assert not app_test.dataframe
