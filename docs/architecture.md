@@ -38,7 +38,8 @@ flowchart TD
 - `reports/ml/experiment.json` records all four metrics, parameters and row indices.
   `model_comparison.png` and `residuals.png` visualize the real experiment.
   `dataset_provenance.json` is versioned input; generated ML reports are ignored.
-- `app.py` validates real metadata and metrics. `src/ui/components.py` builds
+- `app.py` validates real metadata, metrics and the complete compatible pipeline
+  before rendering; missing or invalid artifacts stop startup with a Polish message. `src/ui/components.py` builds
   selectors from metadata and calls the prediction API after validation in
   `src/ui/validation.py`. Asking price is used only for display comparison.
 
