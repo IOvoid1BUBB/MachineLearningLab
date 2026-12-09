@@ -47,13 +47,19 @@ provenance are therefore the publisher collection month (2022-01).
 
 ## Download instructions
 
-Preferred (authoritative) download with the [Kaggle API](https://www.kaggle.com/docs/api):
+The original version-1 Kaggle archive and metadata were retrieved again on
+9 December 2026. The API still declares CC0: Public Domain and version 1.
+A fresh raw-to-clean run produced a byte-identical UTF-8/LF file: 117,927 raw
+rows, 109,696 clean rows, the same schema and the audited SHA-256 below.
+The verification used temporary files and did not overwrite the working CSV.
+
+Download the original archive (Bash; Python standard library only):
 
 ```bash
 mkdir -p data/raw
-kaggle datasets download -d aleksandrglotov/car-prices-poland \
-  --dataset-version 1 -p data/raw --unzip
-sha256sum data/raw/Car_Prices_Poland_Kaggle.csv
+curl -fL 'https://www.kaggle.com/api/v1/datasets/download/aleksandrglotov/car-prices-poland?datasetVersionNumber=1' -o data/raw/car-prices-poland-v1.zip
+python -c 'from pathlib import Path; from zipfile import ZipFile; p=Path("data/raw"); (p/"Car_Prices_Poland_Kaggle.csv").write_bytes(ZipFile(p/"car-prices-poland-v1.zip").read("Car_Prices_Poland_Kaggle.csv"))'
+python -m src.data verify-raw
 ```
 
 The digest must equal
@@ -68,7 +74,10 @@ curl -L \
 sha256sum data/raw/Car_Prices_Poland_Kaggle.csv
 ```
 
-Raw and processed CSVs stay outside Git (see `.gitignore`).
+The current `.gitignore` allows CSV files in `data/raw/` and `data/processed/`.
+The cleaned CSV is already tracked; the raw CSV is not currently tracked.
+Do not add large downloads during finalization. `.gitattributes` enforces LF
+for versioned CSV files; generated model artifacts remain ignored.
 
 ## Cleaning contract
 
@@ -94,7 +103,7 @@ Observed null counts on the verified raw file before cleaning:
 | Raw column | Missing | Rate | MVP handling |
 |---|---:|---:|---|
 | `mark`, `model`, `year`, `mileage`, `vol_engine`, `fuel`, `price`, `city`, `province` | `0` | `0` | mapped / validated |
-| `generation_name` | `30085` | `0.255113` | dropped from MVP features |
+| `generation_name` | `30085` | `0.255115` | dropped from MVP features |
 
 There are **no nulls** in the seven mapped predictors/target. The practical gap is
 zero displacement:
@@ -124,7 +133,8 @@ Cleaning rules implemented in `src/data/cleaner.py`:
    `Hybrid`, `Electric`); unknown nonempty labels are Title-Cased, never invented
    from blank values.
 8. Drop exact duplicates over all seven clean columns.
-9. Export UTF-8, comma-separated, decimal point, header in contract order, no index.
+9. Export UTF-8, comma-separated, decimal point, header in contract order, no index,
+   and explicit LF line endings (`lineterminator="\n"`), independently of the OS.
 
 ## Reproduce cleaned data and EDA
 
@@ -137,7 +147,7 @@ python -m src.data all
 ```
 
 `prepare` prints a JSON row audit, the cleaned CSV path and the cleaned-file
-SHA-256. Hand the path plus checksum to Person 2; do not commit the dataset.
+SHA-256. Hand the path plus checksum to the ML module; do not add large new datasets during finalization.
 
 Notebook entry point: `notebooks/01_exploratory_analysis.ipynb` (thin wrapper over
 `src.data.analysis`). Charts and a short write-up land in `reports/eda/`.
@@ -172,3 +182,16 @@ change and refresh the checksum before handing off to Person 2.
 - Cleaning audit + cleaned SHA-256: CLI JSON from `python -m src.data prepare`
 - Current cleaned SHA-256: `fdbf3d3565e0113439b132dd5904da706e56dc7a41ad713efa9161b4b358f87e`
 - Provenance limits: January 2022 listings; historical asking prices only
+
+## CSV integrity on Windows and Linux
+
+The exporter writes explicit LF on both systems. Git applies `*.csv text eol=lf`
+to tracked CSV files. Training still verifies SHA-256 over exact bytes; it does
+not silently normalize input or skip provenance checks. The Windows checkout
+previously contained 109,697 CRLF terminators, with SHA-256
+`4a4f42fdaa67e2e56688607e975c725c0e09e0b99147364bfb91717e3a9200f8`.
+Replacing only CRLF with LF restored the audited `fdbf3d...58f87e` digest.
+Records, column order, values and UTF-8 encoding were unchanged. A regression
+test compares repeated exports byte-for-byte and rejects CR bytes. The local
+Windows reproduction is verified; a fresh Linux run of these uncommitted changes
+has not been performed.
