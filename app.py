@@ -9,7 +9,6 @@ from pathlib import Path
 from src.ui.components import render_app
 
 MODEL_DIR = Path(__file__).parent / "models"
-FIXTURE_DIR = Path(__file__).parent / "tests" / "fixtures"
 
 
 def load_real_artifacts(model_dir: Path = MODEL_DIR) -> tuple[dict, dict]:
@@ -127,9 +126,13 @@ def load_real_artifacts(model_dir: Path = MODEL_DIR) -> tuple[dict, dict]:
                     raise ValueError("Wyniki metryk zawierają nieprawidłowe liczby.")
                 if result["mae"] < 0 or result["rmse"] < 0 or result["r2"] > 1:
                     raise ValueError("Wartości metryk są poza dozwolonym zakresem.")
+        from src.ml.predict import _load_artifacts
+
+        _load_artifacts(model_dir)
         return metadata, metrics
     except (
         OSError,
+        ImportError,
         json.JSONDecodeError,
         AttributeError,
         KeyError,
@@ -139,45 +142,27 @@ def load_real_artifacts(model_dir: Path = MODEL_DIR) -> tuple[dict, dict]:
         raise RuntimeError(f"Nieprawidłowe lub niezgodne pliki JSON: {error}") from error
 
 
-def load_demo_artifacts() -> tuple[dict, dict]:
-    """Load synthetic fixtures for the clearly labeled local development demo."""
-    metadata = json.loads((FIXTURE_DIR / "sample_metadata.json").read_text(encoding="utf-8"))
-    metrics = json.loads((FIXTURE_DIR / "sample_metrics.json").read_text(encoding="utf-8"))
-    demo_names = {
-        "example_baseline": "Model bazowy",
-        "example_regressor": "Model regresyjny",
-    }
-    for model_metrics in metrics["models"]:
-        model_metrics["name"] = demo_names.get(model_metrics["name"], model_metrics["name"])
-    metrics["best_model"] = demo_names.get(metrics["best_model"], metrics["best_model"])
-    return metadata, metrics
-
-
-def predict_demo_price(_car_data: dict) -> float:
-    """Return a fixed placeholder value; this is not a trained model prediction."""
-    return 50_000.0
-
-
 def main(model_dir: Path = MODEL_DIR) -> None:
     import streamlit as st
 
     try:
         metadata, metrics = load_real_artifacts(model_dir)
     except FileNotFoundError:
-        try:
-            metadata, metrics = load_demo_artifacts()
-        except (OSError, json.JSONDecodeError) as error:
-            st.set_page_config(page_title="CarValueAI — wycena auta", page_icon="🚗")
-            st.title("Szacowanie ceny samochodu")
-            st.error(f"Brakuje artefaktów modelu i plików trybu demo: {error}")
-            return
-        render_app(metadata, metrics, predict_demo_price, demo_mode=True)
+        st.set_page_config(page_title="CarValueAI — wycena auta", page_icon="🚗")
+        st.title("Szacowanie ceny samochodu")
+        st.error(
+            "Nie znaleziono wymaganych artefaktów modelu. "
+            "Przed rozpoczęciem korzystania z aplikacji należy przygotować dane "
+            "i wytrenować model."
+        )
+        st.code("python -m src.ml.train --data data/processed/cars_clean.csv", language="bash")
         return
     except RuntimeError as error:
         st.set_page_config(page_title="CarValueAI — wycena auta", page_icon="🚗")
         st.title("Szacowanie ceny samochodu")
         st.error(f"Nie można uruchomić aplikacji: {error}")
-        st.info("Sprawdź, czy artefakty należą do jednego treningu i spełniają wspólny kontrakt.")
+        st.info("Sprawdź zgodność środowiska i artefaktów z jednego treningu.")
+        st.code("python -m src.ml.train --data data/processed/cars_clean.csv", language="bash")
         return
 
     try:

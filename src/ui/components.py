@@ -25,18 +25,12 @@ def render_app(
     metadata: dict,
     metrics: dict,
     predictor: Callable[[dict], float],
-    demo_mode: bool = False,
 ) -> None:
     """Render the vehicle form, estimate, optional comparison and model metrics."""
     import streamlit as st
 
     st.set_page_config(page_title="CarValueAI — wycena auta", page_icon="🚗")
     st.title("Szacowanie ceny samochodu")
-    if demo_mode:
-        st.warning(
-            "TRYB DEMONSTRACYJNY — nie znaleziono prawdziwych danych ani modelu. "
-            "Widoczne wyniki są przykładowe."
-        )
     dataset = metadata["dataset"]
     collected_from = dataset["collected_from"]
     collected_to = dataset["collected_to"]
